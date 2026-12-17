@@ -9,9 +9,8 @@ const url = process.env.TEST_DATABASE_URL;
 // Refuse to reset any database that is not explicitly named sweety_test.
 if (url && !/^\/sweety_test$/.test(new URL(url).pathname))
     throw new Error('TEST_DATABASE_URL must point to a database named sweety_test');
-if (!url)
-    console.warn('Integration tests skipped: set TEST_DATABASE_URL to a dedicated sweety_test database.');
-describe.skipIf(!url)('API with a real PostgreSQL database', () => {
+if (!url) throw new Error('Set TEST_DATABASE_URL to a dedicated sweety_test database before running tests.');
+describe('API with a real PostgreSQL database', () => {
     const pool = new Pool({ connectionString: url });
     const { app, store } = createApp(pool, { secret: 'test-only-session-secret-long-enough', zone: 'UTC', test: true, now: () => new Date('2026-10-15T12:00:00Z') });
     const a = request.agent(app), b = request.agent(app);
@@ -21,6 +20,10 @@ describe.skipIf(!url)('API with a real PostgreSQL database', () => {
     beforeAll(async () => { await migrate(pool); await pool.query('TRUNCATE glucose_readings,user_sessions,users RESTART IDENTITY CASCADE'); });
     afterAll(async () => { await pool.query('TRUNCATE glucose_readings,user_sessions,users RESTART IDENTITY CASCADE'); store.close(); await pool.end(); });
     it('blocks unauthenticated readings', async () => { await request(app).get('/api/readings').expect(401); });
+    it('rejects cross-site mutations and non-JSON bodies', async () => {
+        await request(app).post('/api/auth/login').set('Origin', 'https://evil.example').send({ email: user.email, password: user.password }).expect(403);
+        await request(app).post('/api/auth/login').type('form').send({ email: user.email }).expect(415);
+    });
     it('registers and stores a bcrypt hash, not plaintext', async () => { const r = await a.post('/api/auth/register').send(user).expect(201); expect(r.body.user.password_hash).toBeUndefined(); expect(r.headers['set-cookie'][0]).toContain('HttpOnly'); const { rows: [row] } = await pool.query('SELECT password_hash FROM users WHERE email=$1', [user.email]); expect(await bcrypt.compare(user.password, row.password_hash)).toBe(true); });
     it('rejects duplicate email', async () => { await request(app).post('/api/auth/register').send({ ...user, email: 'A@EXAMPLE.TEST' }).expect(409); });
     it('rejects bad password', async () => { await request(app).post('/api/auth/login').send({ email: user.email, password: 'not-right' }).expect(401); });
@@ -41,3 +44,4 @@ describe.skipIf(!url)('API with a real PostgreSQL database', () => {
     it('deletes owned reading', async () => { await a.delete(`/api/readings/${id}`).expect(204); await a.get(`/api/readings/${id}`).expect(404); });
     it('logs out and invalidates session', async () => { await a.post('/api/auth/logout').send({}).expect(204); await a.get('/api/readings').expect(401); });
 });
+

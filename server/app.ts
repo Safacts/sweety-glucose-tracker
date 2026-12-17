@@ -54,7 +54,7 @@ export function createApp(pool: Pool, options: {
             return next();
         const origin = req.get('origin');
         const expected = options.origin || `${req.protocol}://${req.get('host')}`;
-        if (origin && origin !== expected && !(options.test === true) && !(process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1):5173$/.test(origin)))
+        if (origin && origin !== expected && !(process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1):5173$/.test(origin)))
             return next(new HttpError(403, 'Request origin is not allowed.'));
         if (req.get('sec-fetch-site') === 'cross-site')
             return next(new HttpError(403, 'Cross-site request blocked.'));
@@ -166,6 +166,10 @@ export function createApp(pool: Pool, options: {
         app.get(/.*/, (_req, res) => res.sendFile(resolve(dist, 'index.html')));
     }
     app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+        if (code(err) === '23514') {
+            res.status(400).json({ error: 'Reading violates a database validation rule.' });
+            return;
+        }
         if (err instanceof z.ZodError) {
             res.status(400).json({ error: err.issues[0]?.message ?? 'Invalid input', details: err.issues.map(i => ({ field: i.path.join('.'), message: i.message })) });
             return;
