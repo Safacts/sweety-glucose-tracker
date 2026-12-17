@@ -24,7 +24,7 @@ Demo account (synthetic readings): `demo@sweety.example` / `SweetyDemo123!`. The
 Prerequisites: Node.js 24 LTS (22.12+ also supported by the intended stack), npm, PostgreSQL 17 or Docker.
 
 ```sh
-npm install
+npm ci
 # Copy .env.example to .env and set a unique SESSION_SECRET.
 docker compose up -d db
 npm run db:migrate
@@ -45,7 +45,7 @@ npm test
 npm run build
 ```
 
-The integration suite uses a dedicated `sweety_test` database and **truncates its data**. Never point `TEST_DATABASE_URL` at a real database. The Docker database creates the test database automatically on first initialization; if using an existing volume, run `docker compose exec db createdb -U sweety sweety_test` if it does not exist. Set `TEST_DATABASE_URL` before running tests; otherwise integration tests are explicitly skipped. The CI workflow provisions PostgreSQL and sets this variable.
+The integration suite uses a dedicated `sweety_test` database and **truncates its data**. Never point `TEST_DATABASE_URL` at a real database. The Docker database creates the test database automatically on first initialization; if using an existing volume, run `docker compose exec db createdb -U sweety sweety_test` if it does not exist. Set `TEST_DATABASE_URL` before running tests; otherwise the test suite fails with an actionable error. The CI workflow provisions PostgreSQL and sets this variable.
 
 Unit tests cover calendar boundaries, invalid values and bcrypt password-length limits. Integration tests cover authentication, database constraints, concurrent duplicate writes, cross-user isolation, CRUD, pagination and report calculations. UI tests cover reading-form input and error handling.
 
@@ -89,4 +89,13 @@ Reports use the selected date, not the current date: daily is one day, month-to-
 
 ## Submission evidence
 
-Capture a 2–3 minute recording or screenshots after local verification. Suggested flow: register/login, add a valid reading, show duplicate and invalid-value rejection, edit/delete, demonstrate all three reports, show pagination and chart, then show the passing tests and README. Do not include real personal data. Add evidence links to this section after capture.
+See docs/architecture.md for decisions and docs/submission.md for the demo script, interview explanation and email draft. Suggested flow: register/login, add a valid reading, show duplicate and invalid-value rejection, edit/delete, demonstrate all three reports, show pagination and chart, then show the passing tests and README. Do not include real personal data. Add evidence links to this section after capture.
+
+
+## Screenshots
+
+Actual local application using synthetic demo data:
+
+![Desktop dashboard](docs/screenshots/desktop-dashboard.png)
+
+![Mobile dashboard](docs/screenshots/mobile-dashboard.png)
