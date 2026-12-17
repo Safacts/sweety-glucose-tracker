@@ -109,3 +109,8 @@ footer{font-size:.75rem;color:var(--muted);margin:26px 0 8px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}
 }
 
+
+dialog.modal{position:fixed;margin:auto;border:1px solid var(--line);width:min(500px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;color:var(--ink);background:white;border-radius:18px;padding:24px}
+dialog.modal::backdrop{background:rgba(15,40,33,.48)}
+@media(max-width:600px){.date-toolbar{flex-wrap:wrap}.date-toolbar label{flex-wrap:wrap}.stat{padding:12px}.page-header .primary{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
