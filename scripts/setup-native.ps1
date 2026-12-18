@@ -39,6 +39,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Database authentication failed; preserve .env and inspect the existing cluster.' }
     "ALTER ROLE sweety PASSWORD '$password';" | & "$bin\psql.exe" -h 127.0.0.1 -p $PgPort -U sweety -d postgres -v ON_ERROR_STOP=1 *> $null
     if ($LASTEXITCODE -ne 0) { throw 'Could not configure local role.' }
+    New-Item -ItemType Directory -Force $Runtime | Out-Null
     $hba = "$Data\pg_hba.conf"
     if (!(Test-Path "$Runtime\pg_hba.original")) { Copy-Item $hba "$Runtime\pg_hba.original" }
     @('host all all 127.0.0.1/32 scram-sha-256','host all all ::1/128 scram-sha-256') | Set-Content -Encoding ascii $hba
@@ -54,3 +55,4 @@ try {
     Invoke-Checked npm.cmd @('run','build')
 } finally { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue }
 Write-Host 'Native setup complete. Run .\scripts\start-native.ps1'
+

@@ -16,9 +16,10 @@ Subject: Kenpath Junior Full Stack Developer – Sweety assessment
 
 Hello Kenpath team,
 
-Please find my Sweety Blood Glucose Tracker assessment at [repository URL]. The README includes setup, architecture, API documentation and verification instructions. [Application URL or demo recording link, if available]
+Please find my Sweety Blood Glucose Tracker assessment at https://github.com/Safacts/sweety-glucose-tracker. The README includes setup, architecture, API documentation and verification instructions. Screenshots are included in docs/screenshots/.
 
 Thank you for reviewing my submission.
 
 Regards,
 Aadi
+
