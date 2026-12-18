@@ -34,19 +34,16 @@ Open http://127.0.0.1:3000. Compose binds PostgreSQL to 127.0.0.1:5432 and the a
 
 ## Hybrid development
 
-Stop the native app and Docker app. Start only Docker PostgreSQL, then run Vite and Express with hot reload. Run native setup once to create .env, or create it from .env.example with a unique SESSION_SECRET. Override database URLs in the current shell:
+From C:\sweety, run npm ci once. Stop the native app and full Docker app first. Hybrid uses the same Docker database and named volume as full Docker mode; it never changes .env or the native cluster.
 
 ~~~powershell
-docker compose up -d db
-$env:DATABASE_URL = 'postgresql://sweety:sweety_local@127.0.0.1:5432/sweety'
-$env:TEST_DATABASE_URL = 'postgresql://sweety:sweety_local@127.0.0.1:5432/sweety_test'
-npm run db:migrate
-npm run db:seed
-npm run dev
+.\scripts\start-hybrid.ps1 -Seed
+# Open http://127.0.0.1:5173
+# Ctrl+C stops Vite and Express, then:
+.\scripts\stop-hybrid.ps1
 ~~~
 
-Open http://localhost:5173. Ctrl+C stops development servers; docker compose down stops the database without deleting its volume. Remove shell overrides with Remove-Item Env:DATABASE_URL, Env:TEST_DATABASE_URL before using native scripts in that shell.
-
+Omit -Seed to preserve the existing data without adding demo rows. The script waits for PostgreSQL, ensures the separate test database exists, migrates, temporarily overrides connection variables and restores them on exit. Stop the full Docker app before switching to hybrid; stop hybrid before starting full Docker. Native PostgreSQL on 55439 can remain running. Ports 3000, 5173 and 5432 must be free or owned by the relevant Sweety service.
 ## Demo login
 
 Email: demo@sweety.example  
@@ -76,7 +73,7 @@ Tests require TEST_DATABASE_URL pointing to a dedicated sweety_test database. In
 
 ## Verification
 
-The previous baseline passed 61 tests, including 26 PostgreSQL integration tests, and GitHub Actions build/test. See docs/verification.md for evidence and limitations. Local native verification is recorded there after setup.
+61 tests passed against both native and container PostgreSQL. Docker image build, health, API smoke and restart persistence were verified. See docs/verification.md for details.
 
 ## Troubleshooting
 
@@ -93,3 +90,4 @@ The previous baseline passed 61 tests, including 26 PostgreSQL integration tests
 ![Mobile](docs/screenshots/mobile-dashboard.png)
 
 See docs/architecture.md for decisions and API design, docs/submission.md for the demo script, interview notes and email draft. API routes include /api/auth/register, /api/auth/login, /api/auth/logout, /api/auth/me, /api/readings, /api/readings/:id and /api/reports/{daily,month-to-date,monthly,trends}. No public deployment is required.
+
