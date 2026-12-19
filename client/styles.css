@@ -165,3 +165,11 @@ dialog.modal::backdrop{background:rgba(15,40,33,.48)}
   .date-toolbar input{max-width:100%}
   .slot-card{overflow-wrap:anywhere}
 }
+
+.slot-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.slot-heading h3{margin:0}
+.slot-heading{margin-bottom:9px;min-height:30px}
+.slot-edit{padding:5px;min-width:30px;min-height:30px}
+.entry-unit{color:var(--muted);font-size:.82rem;white-space:nowrap}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:600px){.slot-edit{min-width:36px;min-height:36px}.entry-unit{font-size:.75rem}}

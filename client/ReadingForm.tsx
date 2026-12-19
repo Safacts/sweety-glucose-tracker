@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { slots, type Slot, type Reading, errorMessage } from './api';
 export type ReadingInput = Omit<Reading, 'id'>;
 export const validGlucose = (value: string) => /^\d+$/.test(value) && Number(value) >= 40 && Number(value) <= 600;
-export function GlucoseInput({ value, onChange, label = 'Glucose value (mg/dL)' }: { value: string; onChange: (v: string) => void; label?: string }) {
+export function GlucoseInput({ value, onChange, label = 'Glucose value (mg/dL)', hideLabel = false }: { value: string; onChange: (v: string) => void; label?: string; hideLabel?: boolean }) {
     const [invalid, setInvalid] = useState(false);
     function change(v: string) {
         if (!/^\d*$/.test(v)) { setInvalid(true); onChange(''); return; }
         setInvalid(false); onChange(v);
     }
-    return <label>{label}<input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={value} onChange={e => change(e.target.value)} aria-invalid={invalid || undefined} placeholder="e.g. 110"/>{invalid && <small role="alert" className="field-error">Enter digits only; decimals and signs are not accepted.</small>}</label>;
+    return <label><span className={hideLabel ? "sr-only" : undefined}>{label}</span><input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={value} onChange={e => change(e.target.value)} aria-invalid={invalid || undefined} placeholder="e.g. 110"/>{invalid && <small role="alert" className="field-error">Enter digits only; decimals and signs are not accepted.</small>}</label>;
 }
 export function ReadingForm({ today, selectedDate = today, initial, occupied, onDateChange, loading = false, availabilityError, onRetry, onSave, onCancel }: {
     today: string; selectedDate?: string; initial?: Reading; occupied: Reading[] | undefined;
@@ -47,4 +47,5 @@ export function ReadingForm({ today, selectedDate = today, initial, occupied, on
     <div className="form-actions"><button className="primary" disabled={busy || !ready || !slot || !validGlucose(value)}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Add reading'}</button>
     {onCancel && <button type="button" className="secondary" onClick={onCancel}>Cancel</button>}</div></form>;
 }
+
 

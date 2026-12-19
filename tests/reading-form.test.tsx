@@ -61,9 +61,10 @@ describe('reading workflow',()=>{
         const report:Report={type:'daily',from:date,to:date,count:1,highest:110,lowest:110,average:110,readings:[morning]};
         render(<DailyEntry report={report} date={date} onSave={vi.fn()}/>);
         expect(screen.getByText('1 of 4 readings recorded')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button',{name:'Edit'}));
+        fireEvent.click(screen.getByRole('button',{name:'Edit Morning (fasting) reading'}));
         expect(screen.getByRole('button',{name:'Cancel'})).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
-        expect(screen.getByText('Recorded')).toBeInTheDocument();
+        expect(screen.getByRole('button',{name:'Edit Morning (fasting) reading'})).toBeInTheDocument();
     });
 });
+
