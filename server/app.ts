@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { reportRange, todayInZone, type ReportType } from './dates';
-import { registerSchema, loginSchema, readingSchema, dateSchema, slotLabels } from './validation';
+import { registerSchema, loginSchema, readingSchema, dateSchema, slotLabels, slots } from './validation';
 declare module 'express-session' {
     interface SessionData {
         userId?: string;
@@ -70,7 +70,7 @@ export function createApp(pool: Pool, options: {
         const { name, email, password } = registerSchema.parse(req.body);
         const hash = await bcrypt.hash(password, 12);
         try {
-            const { rows: [user] } = await pool.query('INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) RETURNING id::text,name,email', [name, email, hash]);
+            const { rows: [user] } = await pool.query('INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) RETURNING id::text,name,email,created_at AS "createdAt"', [name, email, hash]);
             await regenerate(req);
             req.session.userId = user.id;
             await save(req);
@@ -84,7 +84,7 @@ export function createApp(pool: Pool, options: {
     });
     app.post('/api/auth/login', authLimit, async (req, res) => {
         const { email, password } = loginSchema.parse(req.body);
-        const { rows: [user] } = await pool.query('SELECT id::text,name,email,password_hash FROM users WHERE email=$1', [email]);
+        const { rows: [user] } = await pool.query('SELECT id::text,name,email,password_hash,created_at AS "createdAt" FROM users WHERE email=$1', [email]);
         // A dummy hash keeps missing-account and incorrect-password work comparable.
         const ok = await bcrypt.compare(password, user?.password_hash || '$2b$12$C6UzMDM.H6dfI/f/IKcEe.5Y5.lM4Ti63iIZoZklgLcR9O1p6APW2');
         if (!user || !ok)
@@ -92,11 +92,11 @@ export function createApp(pool: Pool, options: {
         await regenerate(req);
         req.session.userId = user.id;
         await save(req);
-        res.json({ user: { id: user.id, name: user.name, email: user.email }, today: today() });
+        res.json({ user: { id: user.id, name: user.name, email: user.email, createdAt: user.createdAt }, today: today() });
     });
     app.post('/api/auth/logout', async (req, res) => { await destroy(req); res.clearCookie('sweety.sid', { path: '/', httpOnly: true, sameSite: 'lax', secure: options.secure ?? false }); res.status(204).end(); });
     app.get('/api/auth/me', requireAuth, async (req, res) => {
-        const { rows: [user] } = await pool.query('SELECT id::text,name,email FROM users WHERE id=$1', [uid(req)]);
+        const { rows: [user] } = await pool.query('SELECT id::text,name,email,created_at AS "createdAt" FROM users WHERE id=$1', [uid(req)]);
         if (!user) {
             await destroy(req);
             throw new HttpError(401, 'Please sign in.');
@@ -105,8 +105,20 @@ export function createApp(pool: Pool, options: {
     });
     app.use(['/api/readings', '/api/reports'], requireAuth);
     app.get('/api/readings', async (req, res) => {
-        const { page, limit } = pageSchema.parse(req.query);
-        const [data, count] = await Promise.all([pool.query(`SELECT ${fields} FROM glucose_readings WHERE user_id=$1 ORDER BY ${order} LIMIT $2 OFFSET $3`, [uid(req), limit, (page - 1) * limit]), pool.query('SELECT count(*)::int AS total FROM glucose_readings WHERE user_id=$1', [uid(req)])]);
+        const { page, limit, from, to, slot, min, max } = pageSchema.extend({
+            from: dateSchema(today()).optional(), to: dateSchema(today()).optional(),
+            slot: z.enum(slots).optional(),
+            min: z.coerce.number().int().min(40).max(600).optional(),
+            max: z.coerce.number().int().min(40).max(600).optional(),
+        }).refine(v => !v.from || !v.to || v.from <= v.to, 'From date must not follow to date.')
+          .refine(v => v.min === undefined || v.max === undefined || v.min <= v.max, 'Minimum must not exceed maximum.')
+          .parse(req.query);
+        const where = `WHERE user_id=$1 AND ($2::date IS NULL OR reading_date >= $2) AND ($3::date IS NULL OR reading_date <= $3) AND ($4::text IS NULL OR time_slot=$4) AND ($5::integer IS NULL OR glucose_value >= $5) AND ($6::integer IS NULL OR glucose_value <= $6)`;
+        const params = [uid(req), from ?? null, to ?? null, slot ?? null, min ?? null, max ?? null];
+        const [data, count] = await Promise.all([
+            pool.query(`SELECT ${fields} FROM glucose_readings ${where} ORDER BY ${order} LIMIT $7 OFFSET $8`, [...params, limit, (page - 1) * limit]),
+            pool.query(`SELECT count(*)::int AS total FROM glucose_readings ${where}`, params),
+        ]);
         res.json({ readings: data.rows, total: count.rows[0].total, page, limit });
     });
     app.get('/api/readings/:id', async (req, res) => {
@@ -191,4 +203,3 @@ export function createApp(pool: Pool, options: {
     });
     return { app, store };
 }
-

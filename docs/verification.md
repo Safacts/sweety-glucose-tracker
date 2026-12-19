@@ -25,3 +25,9 @@ Updated to Vitest 4.1.12 and Zod 4.6.7, adjusting the Zod error API. These are m
 - Browser: selected 18 December then Add Reading defaulted to 18 December; occupied slots disabled, fourth save updated progress and statistics, fifth save disabled. Previous-month report showed November only; month-to-date chart rendered December data.
 - Checked 320, 375, 390, 768 and 1440 px: no document horizontal overflow after navigation sizing fix. Captured actual desktop/mobile screenshots with a separate synthetic account.
 - Existing records were not deleted or overwritten. No public deployment or submission.
+
+### Profile and history verification
+- Build passed; 68/68 tests passed on both native and Docker PostgreSQL.
+- Profile dialog opened in the local hybrid browser at 127.0.0.1:5173.
+- History supports inclusive date, time-slot and glucose-range filters; API tests cover filtering and user isolation.
+- Report summaries calculate min, max and arithmetic mean over the selected calendar period, scoped to the signed-in user.

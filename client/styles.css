@@ -173,3 +173,11 @@ dialog.modal::backdrop{background:rgba(15,40,33,.48)}
 .entry-unit{color:var(--muted);font-size:.82rem;white-space:nowrap}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:600px){.slot-edit{min-width:36px;min-height:36px}.entry-unit{font-size:.75rem}}
+.profile-trigger{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-align:left;border:0;background:transparent;color:inherit;padding:5px;border-radius:10px;cursor:pointer}
+.profile-trigger:hover{background:#e5f2ec}
+.profile-details{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:16px 0 0;overflow-wrap:anywhere}
+.profile-details dt{color:var(--muted)}.profile-details dd{margin:0;font-weight:600}
+.history-filters{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.history-filters .form-actions{margin-top:12px}
+@media(max-width:800px){.sidebar-footer .profile-trigger .avatar{display:grid;width:34px;height:34px}.sidebar-footer .profile-trigger .account{display:none}.sidebar-footer{gap:4px}.profile-trigger{padding:0}}

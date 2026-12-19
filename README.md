@@ -102,3 +102,15 @@ Updated screenshots, using a separate synthetic review account:
 
 ![Desktop overview](docs/screenshots/overview-desktop.png)
 ![Mobile overview](docs/screenshots/overview-mobile.png)
+
+## Profile, history filters and report semantics
+
+`GET /api/auth/me` returns the signed-in user's ID, name, email and creation date; it never returns the password hash. Profile information is read-only. All reading and report queries are scoped to the authenticated session.
+
+`GET /api/readings` accepts optional `from` and `to` (inclusive ISO dates), `slot` (`morning`, `breakfast`, `lunch`, `dinner`), `min` and `max` (inclusive whole mg/dL, 40–600), plus `page` and `limit`. Reversed ranges are rejected. The returned total uses the same filters as the page.
+
+Daily reports include only the selected calendar date; month-to-date runs from the first of that month through the selected date; monthly means the entire previous calendar month. SQL calculates max, min, count and the arithmetic mean rounded to one decimal over individual readings, not an average of daily averages. Empty periods return count zero and null statistics. Calendar dates use APP_TIME_ZONE for the definition of today; the API does not convert stored dates into UTC instants.
+
+## Branch workflow
+
+Develop and commit changes on `development-v1` in an isolated worktree. Promote verified changes to `deployment-v1` for staging, then to `main` only after reviewing the diff and validation results. Preserve unrelated worktrees and do not force-push. Public deployment and submission email require separate approval.
