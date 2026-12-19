@@ -39,7 +39,7 @@ Install Docker with Compose, then:
 ~~~sh
 git clone https://github.com/Safacts/sweety-glucose-tracker.git
 cd sweety-glucose-tracker
-docker compose up --build -d
+docker compose up --build -d --wait
 docker compose exec app npm run db:seed
 ~~~
 
