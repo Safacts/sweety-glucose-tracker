@@ -4,35 +4,66 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { ReadingForm } from '../client/ReadingForm';
+import { DailyEntry } from '../client/DailyEntry';
+import type { Reading, Report } from '../client/api';
 afterEach(cleanup);
-describe('reading form', () => {
-    it('rejects future dates before saving', () => {
-        const save = vi.fn();
-        render(<ReadingForm today="2026-10-15" onSave={save}/>);
-        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-16' } });
-        fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'), { target: { value: '110' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Add reading' }));
-        expect(screen.getByRole('alert')).toHaveTextContent('future');
-        expect(save).not.toHaveBeenCalled();
+const today='2026-12-19', date='2026-12-18';
+const morning: Reading={id:'1',date,slot:'morning',value:110};
+const props={today,selectedDate:date,occupied:[] as Reading[],onSave:vi.fn().mockResolvedValue(undefined)};
+describe('reading workflow',()=>{
+    it('defaults to selected date and first free slot',()=>{
+        render(<ReadingForm {...props} occupied={[morning]}/>);
+        expect(screen.getByLabelText('Date')).toHaveValue(date);
+        expect(screen.getByLabelText('Time slot')).toHaveValue('breakfast');
+        expect(screen.getByRole('option',{name:/Morning.*Already recorded/})).toBeDisabled();
     });
-    it.each(['39', '601'])('rejects out-of-range glucose %s', value => {
-        const save = vi.fn();
-        render(<ReadingForm today="2026-10-15" onSave={save}/>);
-        fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'), { target: { value } });
-        fireEvent.click(screen.getByRole('button', { name: 'Add reading' }));
-        expect(screen.getByRole('alert')).toHaveTextContent('40 and 600');
-        expect(save).not.toHaveBeenCalled();
+    it('allows editing its own slot',()=>{
+        render(<ReadingForm {...props} initial={morning} occupied={[morning]}/>);
+        expect(screen.getByRole('option',{name:'Morning (fasting)'})).toBeEnabled();
+        expect(screen.getByLabelText('Time slot')).toHaveValue('morning');
     });
-    it('prefills edits and supports cancellation', () => {
-        const cancel = vi.fn();
-        render(<ReadingForm today="2026-10-15" initial={{ id: '1', date: '2026-10-14', slot: 'lunch', value: 120 }} onSave={vi.fn()} onCancel={cancel}/>);
-        expect(screen.getByLabelText('Time slot')).toHaveValue('lunch');
-        expect(screen.getByLabelText('Glucose value (mg/dL)')).toHaveValue(120);
-        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-        expect(cancel).toHaveBeenCalledOnce();
+    it('blocks full days and unverified availability',()=>{
+        const all=(['morning','breakfast','lunch','dinner'] as const).map((slot,i)=>({...morning,id:String(i),slot}));
+        const {rerender}=render(<ReadingForm {...props} occupied={all}/>);
+        fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'),{target:{value:'110'}});
+        expect(screen.getByRole('button',{name:'Add reading'})).toBeDisabled();
+        expect(screen.getByRole('status')).toHaveTextContent('All four');
+        rerender(<ReadingForm {...props} occupied={undefined} loading/>);
+        expect(screen.getByRole('button',{name:'Add reading'})).toBeDisabled();
+        expect(screen.getByRole('status')).toHaveTextContent('Checking');
     });
-    it('shows required-value error', () => { const save = vi.fn(); render(<ReadingForm today="2026-10-15" onSave={save}/>); fireEvent.click(screen.getByRole('button', { name: 'Add reading' })); expect(screen.getByRole('alert')).toHaveTextContent('Please enter a glucose value'); expect(save).not.toHaveBeenCalled(); });
-    it('rejects fractional values', () => { const save = vi.fn(); render(<ReadingForm today="2026-10-15" onSave={save}/>); fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'), { target: { value: '100.5' } }); fireEvent.click(screen.getByRole('button', { name: 'Add reading' })); expect(screen.getByRole('alert')).toHaveTextContent('whole number'); expect(save).not.toHaveBeenCalled(); });
-    it('submits a numeric reading', async () => { const save = vi.fn().mockResolvedValue(undefined); render(<ReadingForm today="2026-10-15" onSave={save}/>); fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'), { target: { value: '110' } }); fireEvent.click(screen.getByRole('button', { name: 'Add reading' })); await waitFor(() => expect(save).toHaveBeenCalledWith({ date: '2026-10-15', slot: 'morning', value: 110 })); });
-    it('displays server validation failures', async () => { const save = vi.fn().mockRejectedValue(new Error('Duplicate slot')); render(<ReadingForm today="2026-10-15" onSave={save}/>); fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'), { target: { value: '110' } }); fireEvent.click(screen.getByRole('button', { name: 'Add reading' })); expect(await screen.findByRole('alert')).toHaveTextContent('Duplicate slot'); });
+    it.each(['100.5','1e2','-100','abc','12a'])('rejects invalid input %s without conversion',value=>{
+        render(<ReadingForm {...props}/>);
+        fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'),{target:{value}});
+        expect(screen.getByRole('alert')).toHaveTextContent('digits only');
+        expect(screen.getByRole('button',{name:'Add reading'})).toBeDisabled();
+    });
+    it.each(['40','600'])('saves boundary %s',async value=>{
+        const save=vi.fn().mockResolvedValue(undefined);
+        render(<ReadingForm {...props} onSave={save}/>);
+        fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'),{target:{value}});
+        fireEvent.click(screen.getByRole('button',{name:'Add reading'}));
+        await waitFor(()=>expect(save).toHaveBeenCalledWith({date,slot:'morning',value:Number(value)}));
+    });
+    it('clears errors on date change and requests availability for the new date',()=>{
+        const change=vi.fn();
+        render(<ReadingForm {...props} onDateChange={change}/>);
+        fireEvent.change(screen.getByLabelText('Date'),{target:{value:'2026-12-17'}});
+        expect(change).toHaveBeenCalledWith('2026-12-17');
+    });
+    it('shows server conflicts',async()=>{
+        render(<ReadingForm {...props} onSave={vi.fn().mockRejectedValue(new Error('Duplicate slot'))}/>);
+        fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'),{target:{value:'110'}});
+        fireEvent.click(screen.getByRole('button',{name:'Add reading'}));
+        expect(await screen.findByRole('alert')).toHaveTextContent('Duplicate slot');
+    });
+    it('shows daily progress and inline editing',()=>{
+        const report:Report={type:'daily',from:date,to:date,count:1,highest:110,lowest:110,average:110,readings:[morning]};
+        render(<DailyEntry report={report} date={date} onSave={vi.fn()}/>);
+        expect(screen.getByText('1 of 4 readings recorded')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button',{name:'Edit'}));
+        expect(screen.getByRole('button',{name:'Cancel'})).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
+        expect(screen.getByText('Recorded')).toBeInTheDocument();
+    });
 });

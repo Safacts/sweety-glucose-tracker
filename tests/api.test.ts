@@ -42,6 +42,8 @@ describe('API with a real PostgreSQL database', () => {
     it('calculates month-to-date and previous-month independently', async () => { await a.post('/api/readings').send({ ...reading, date: '2026-09-30', value: 111 }).expect(201); await a.post('/api/readings').send({ ...reading, date: '2026-10-01', value: 80 }).expect(201); const mtd = await a.get('/api/reports/month-to-date?date=2026-10-15').expect(200); expect(mtd.body).toMatchObject({ count: 5, lowest: 80, from: '2026-10-01', to: '2026-10-15' }); const prev = await a.get('/api/reports/monthly?date=2026-10-15').expect(200); expect(prev.body).toMatchObject({ count: 1, average: 111, from: '2026-09-01', to: '2026-09-30' }); });
     it('returns paginated history', async () => { const r = await a.get('/api/readings?page=1&limit=2').expect(200); expect(r.body.readings).toHaveLength(2); expect(r.body.total).toBe(6); });
     it('deletes owned reading', async () => { await a.delete(`/api/readings/${id}`).expect(204); await a.get(`/api/readings/${id}`).expect(404); });
+    it('limits previous-month trends to the prior calendar month', async () => { const r = await a.get('/api/reports/trends?type=monthly&date=2026-10-15').expect(200); expect(r.body).toMatchObject({ from: '2026-09-01', to: '2026-09-30', points: [{ date: '2026-09-30', average: 111 }] }); });
     it('logs out and invalidates session', async () => { await a.post('/api/auth/logout').send({}).expect(204); await a.get('/api/readings').expect(401); });
 });
+
 

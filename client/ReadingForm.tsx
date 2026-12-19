@@ -1,37 +1,50 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { slots, type Slot, type Reading, errorMessage } from './api';
 export type ReadingInput = Omit<Reading, 'id'>;
-export function ReadingForm({ today, initial, onSave, onCancel }: {
-    today: string;
-    initial?: Reading;
-    onSave: (value: ReadingInput) => Promise<unknown>;
-    onCancel?: () => void;
-}) {
-    const [date, setDate] = useState(initial?.date || today), [slot, setSlot] = useState<Slot>(initial?.slot || 'morning'), [value, setValue] = useState(initial ? String(initial.value) : ''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-    async function submit(e: FormEvent) {
-        e.preventDefault();
-        setError('');
-        if (!date)
-            return setError('Please enter a date.');
-        if (date > today)
-            return setError('Date cannot be in the future.');
-        if (!value.trim())
-            return setError('Please enter a glucose value.');
-        const n = Number(value);
-        if (!Number.isInteger(n) || n < 40 || n > 600)
-            return setError('Value must be a whole number between 40 and 600 mg/dL.');
-        setBusy(true);
-        try {
-            await onSave({ date, slot, value: n });
-            if (!initial)
-                setValue('');
-        }
-        catch (err) {
-            setError(errorMessage(err));
-        }
-        finally {
-            setBusy(false);
-        }
+export const validGlucose = (value: string) => /^\d+$/.test(value) && Number(value) >= 40 && Number(value) <= 600;
+export function GlucoseInput({ value, onChange, label = 'Glucose value (mg/dL)' }: { value: string; onChange: (v: string) => void; label?: string }) {
+    const [invalid, setInvalid] = useState(false);
+    function change(v: string) {
+        if (!/^\d*$/.test(v)) { setInvalid(true); onChange(''); return; }
+        setInvalid(false); onChange(v);
     }
-    return <form onSubmit={submit} noValidate className="reading-form"><div className="form-grid"><label>Date<input type="date" value={date} max={today} onChange={e => setDate(e.target.value)} required/></label><label>Time slot<select value={slot} onChange={e => setSlot(e.target.value as Slot)}>{slots.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label><label>Glucose value (mg/dL)<input type="number" inputMode="numeric" placeholder="e.g. 110" min="40" max="600" step="1" value={value} onChange={e => setValue(e.target.value)} required/></label></div>{error && <p role="alert" className="error">{error}</p>}<div className="form-actions"><button className="primary" disabled={busy}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Add reading'}</button>{onCancel && <button type="button" className="secondary" onClick={onCancel}>Cancel</button>}</div></form>;
+    return <label>{label}<input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={value} onChange={e => change(e.target.value)} aria-invalid={invalid || undefined} placeholder="e.g. 110"/>{invalid && <small role="alert" className="field-error">Enter digits only; decimals and signs are not accepted.</small>}</label>;
 }
+export function ReadingForm({ today, selectedDate = today, initial, occupied, onDateChange, loading = false, availabilityError, onRetry, onSave, onCancel }: {
+    today: string; selectedDate?: string; initial?: Reading; occupied: Reading[] | undefined;
+    onDateChange?: (date: string) => void; loading?: boolean; availabilityError?: string; onRetry?: () => void;
+    onSave: (value: ReadingInput) => Promise<unknown>; onCancel?: () => void;
+}) {
+    const [date, setDate] = useState(initial?.date || selectedDate);
+    const [chosen, setChosen] = useState<Slot | null>(initial?.slot || null);
+    const [value, setValue] = useState(initial ? String(initial.value) : '');
+    const [error, setError] = useState(''), [busy, setBusy] = useState(false);
+    const taken = (slot: Slot) => !!occupied?.some(r => r.slot === slot && r.id !== initial?.id);
+    const available = slots.filter(s => !taken(s.id));
+    const slot = chosen && !taken(chosen) ? chosen : available[0]?.id;
+    const ready = !!occupied && !loading && !availabilityError && !!date && date <= today;
+    async function submit(e: React.FormEvent) {
+        e.preventDefault();
+        if (!ready || !slot || !validGlucose(value) || busy) return;
+        setBusy(true); setError('');
+        try { await onSave({ date, slot, value: Number(value) }); }
+        catch (err) { setError(errorMessage(err)); onRetry?.(); }
+        finally { setBusy(false); }
+    }
+    return <form onSubmit={submit} noValidate className="reading-form"><div className="form-grid">
+        <label>Date<input type="date" value={date} max={today} onChange={e => { setDate(e.target.value); onDateChange?.(e.target.value); setChosen(null); setError(''); }} required/></label>
+        <label>Time slot<select value={slot || ''} disabled={!ready || !available.length} onChange={e => { setChosen(e.target.value as Slot); setError(''); }}>
+            {!slot && <option value="">No available slots</option>}
+            {slots.map(s => <option key={s.id} value={s.id} disabled={taken(s.id)}>{s.label}{taken(s.id) ? ' — Already recorded' : ''}</option>)}
+        </select></label>
+        <GlucoseInput value={value} onChange={v => { setValue(v); setError(''); }}/>
+    </div>
+    {loading && <p role="status">Checking available slots…</p>}
+    {availabilityError && <p role="alert" className="error">{availabilityError} <button type="button" className="text-button" onClick={onRetry}>Retry</button></p>}
+    {ready && !available.length && <p role="status" className="notice">All four slots are recorded. Choose another date or edit an existing reading.</p>}
+    {value && !validGlucose(value) && <p className="field-error">Enter a whole number from 40 to 600 mg/dL.</p>}
+    {error && <p role="alert" className="error">{error}</p>}
+    <div className="form-actions"><button className="primary" disabled={busy || !ready || !slot || !validGlucose(value)}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Add reading'}</button>
+    {onCancel && <button type="button" className="secondary" onClick={onCancel}>Cancel</button>}</div></form>;
+}
+

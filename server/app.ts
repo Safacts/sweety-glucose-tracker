@@ -145,7 +145,8 @@ export function createApp(pool: Pool, options: {
         throw new HttpError(404, 'Reading not found.'); res.status(204).end(); });
     app.get('/api/reports/trends', async (req, res) => {
         const date = dateSchema(today()).parse(req.query.date ?? today());
-        const { from, to } = reportRange('month-to-date', date);
+        const type = z.enum(['month-to-date', 'monthly']).parse(req.query.type ?? 'month-to-date');
+        const { from, to } = reportRange(type, date);
         const { rows } = await pool.query(`SELECT reading_date::text AS date, round(avg(glucose_value),1)::float8 AS average FROM glucose_readings WHERE user_id=$1 AND reading_date BETWEEN $2 AND $3 GROUP BY reading_date ORDER BY reading_date`, [uid(req), from, to]);
         res.json({ from, to, points: rows });
     });
@@ -190,3 +191,4 @@ export function createApp(pool: Pool, options: {
     });
     return { app, store };
 }
+
