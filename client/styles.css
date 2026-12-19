@@ -150,3 +150,18 @@ dialog.modal::backdrop{background:rgba(15,40,33,.48)}
 @media(max-width:1100px){.entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){.content{padding:16px 12px}.page-header{flex-direction:row;align-items:center;gap:8px}.page-header .primary{align-self:center;padding:9px 10px}.page-header .muted{display:none}.card{padding:12px}.sidebar nav{margin-top:10px}.date-toolbar label{gap:5px}.slot-card{padding:9px}.stat{padding:9px}.chart{height:190px}}
 @media(max-width:420px){.entry-grid{gap:7px}.slot-card h3{font-size:.82rem}.slot-card label{font-size:.7rem}.page-header h1{font-size:1.65rem}.page-header .primary{font-size:.78rem}.date-toolbar{gap:5px}.date-toolbar>svg{display:none}.history-row{flex-wrap:wrap}.modal .form-grid{gap:9px}}
+@media(max-width:800px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .sidebar,.content,.sidebar nav,.page-header>div,.date-toolbar{min-width:0}
+  .sidebar nav{overflow:visible;flex-wrap:wrap}
+}
+@media(max-width:420px){
+  .sidebar{padding:12px}
+  .sidebar nav{gap:3px;flex-wrap:nowrap}
+  .nav{flex:1;min-width:0;gap:4px;padding:8px 5px;font-size:.75rem}
+  .nav svg{width:16px;flex:none}
+  .page-header h1{overflow-wrap:anywhere}
+  .page-header .primary{flex:none}
+  .date-toolbar input{max-width:100%}
+  .slot-card{overflow-wrap:anywhere}
+}
