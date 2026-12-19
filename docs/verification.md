@@ -31,3 +31,8 @@ Updated to Vitest 4.1.12 and Zod 4.6.7, adjusting the Zod error API. These are m
 - Profile dialog opened in the local hybrid browser at 127.0.0.1:5173.
 - History supports inclusive date, time-slot and glucose-range filters; API tests cover filtering and user isolation.
 - Report summaries calculate min, max and arithmetic mean over the selected calendar period, scoped to the signed-in user.
+
+### Profile dashboard and viewport fit
+- Enlarged the profile dialog to use available screen width; compacted spacing and made chart height responsive.
+- Browser screenshot at 1030×686 showed the entire profile, statistics and chart without scrolling. Very small screens retain overflow as an accessibility fallback.
+- Profile omits account ID and provides month-to-date statistics, daily averages and View reports navigation.

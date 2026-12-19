@@ -73,7 +73,7 @@ Tests require TEST_DATABASE_URL pointing to a dedicated sweety_test database. In
 
 ## Verification
 
-61 tests passed against both native and container PostgreSQL. Docker image build, health, API smoke and restart persistence were verified. See docs/verification.md for details.
+68 tests passed against both native and container PostgreSQL. Docker image build, health, API smoke and restart persistence were verified. See docs/verification.md for details.
 
 ## Troubleshooting
 
@@ -96,7 +96,7 @@ See docs/architecture.md for decisions and API design, docs/submission.md for th
 
 Overview supports inline save/edit for each of the four slots, with daily progress and a compact summary. Add Reading defaults to the selected Overview date and checks occupied slots before saving. The server and PostgreSQL remain authoritative for validation and concurrent duplicates.
 
-Reports show individual daily values as bars and daily averages for month-to-date or the entire previous month. Missing dates are not zero; a single recorded day is summarized explicitly. History groups each server-paginated page by date (a date can continue on the next page).
+Reports show individual daily values as bars and daily averages for month-to-date or the entire previous month. Missing dates are not zero; a single recorded day is shown as a chart point. History groups each server-paginated page by date (a date can continue on the next page).
 
 Updated screenshots, using a separate synthetic review account:
 
@@ -113,4 +113,4 @@ Daily reports include only the selected calendar date; month-to-date runs from t
 
 ## Branch workflow
 
-Develop and commit changes on `development-v1` in an isolated worktree. Promote verified changes to `deployment-v1` for staging, then to `main` only after reviewing the diff and validation results. Preserve unrelated worktrees and do not force-push. Public deployment and submission email require separate approval.
+Develop and commit changes directly in the normal `C:\sweety` checkout on `development-v1`. Promote verified changes to `deployment-v1` for staging, then to `main` only after reviewing the diff and validation results. Preserve unrelated worktrees and do not force-push. Public deployment and submission email require separate approval.

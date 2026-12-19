@@ -20,7 +20,6 @@ export function ReportChart({ report, type, date, userId }: { report: Report; ty
         {type !== 'daily' && trend.isPending ? <p role="status">Loading chart…</p> :
         type !== 'daily' && trend.error ? <p role="alert">Chart unavailable. <button className="text-button" onClick={() => trend.refetch()}>Retry</button></p> :
         (type === 'daily' ? report.count === 0 : points.length === 0) ? <p className="muted">No readings in this period. Missing readings are not zero.</p> :
-        type !== 'daily' && points.length === 1 ? <p className="notice">{formatDate(points[0].date)}: {points[0].average.toFixed(1)} mg/dL average. Only one day has readings.</p> :
         <div className="chart" role="img" aria-label={type === 'daily' ? 'Bar chart of individual readings' : 'Line chart of daily averages'}>
           <ResponsiveContainer width="100%" height="100%">
             {type === 'daily' ? <BarChart data={daily}><CartesianGrid strokeDasharray="3 4" vertical={false}/><XAxis dataKey="name"/><YAxis width={42}/><Tooltip formatter={v => [String(v) + ' mg/dL', 'Reading']}/><Bar dataKey="value" fill="#087d70" radius={[5,5,0,0]}/></BarChart>

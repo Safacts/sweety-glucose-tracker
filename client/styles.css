@@ -181,3 +181,48 @@ dialog.modal::backdrop{background:rgba(15,40,33,.48)}
 .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .history-filters .form-actions{margin-top:12px}
 @media(max-width:800px){.sidebar-footer .profile-trigger .avatar{display:grid;width:34px;height:34px}.sidebar-footer .profile-trigger .account{display:none}.sidebar-footer{gap:4px}.profile-trigger{padding:0}}
+
+/* Profile dashboard */
+dialog.profile-modal{width:min(760px,calc(100% - 28px));padding:clamp(18px,3vw,30px)}
+.profile-topbar,.profile-insights-heading,.profile-hero{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.profile-topbar .eyebrow{margin:0}
+.profile-hero{justify-content:flex-start;background:#e8f4ef;border:1px solid var(--line);border-radius:18px;padding:20px;margin:12px 0 20px}
+.profile-avatar{width:88px;height:88px;flex:none;display:grid;place-items:center;border-radius:50%;background:#087d70;color:white}
+.profile-hero h2{font-size:clamp(1.5rem,3vw,2.1rem);margin:0 0 4px;overflow-wrap:anywhere}
+.profile-hero p{margin:0 0 5px;overflow-wrap:anywhere}
+.profile-hero small{color:var(--muted)}
+.profile-insights-heading{margin-bottom:12px;flex-wrap:wrap}
+.profile-insights-heading h3,.profile-insights-heading p{margin:0}
+.profile-insights .chart-card{margin:14px 0 0;padding:14px}
+.profile-insights .chart{height:180px}
+.profile-insights-heading .secondary{display:flex;align-items:center;gap:8px}
+@media(max-width:500px){.profile-avatar{width:60px;height:60px}.profile-avatar svg{width:34px}.profile-hero{padding:12px;gap:10px}.profile-insights .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep the profile dashboard within the viewport at normal desktop sizes. */
+dialog.profile-modal{
+  width:min(1120px,calc(100vw - 32px));
+  max-width:calc(100vw - 32px);
+  max-height:calc(100dvh - 24px);
+  padding:clamp(14px,2.2vw,24px);
+  overflow-y:auto;
+}
+.profile-modal .profile-topbar{min-height:32px}
+.profile-modal .profile-hero{padding:clamp(10px,1.5vw,16px);margin:6px 0 12px}
+.profile-modal .profile-avatar{width:clamp(52px,7vw,76px);height:clamp(52px,7vw,76px)}
+.profile-modal .profile-avatar svg{width:55%;height:55%}
+.profile-modal .profile-insights-heading{margin-bottom:8px}
+.profile-modal .profile-insights .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.profile-modal .profile-insights .stat{padding:8px 12px}
+.profile-modal .profile-insights .stat strong{font-size:clamp(1.2rem,2.4vw,1.7rem)}
+.profile-modal .profile-insights .chart-card{margin:10px 0 0;padding:10px 14px}
+.profile-modal .chart-card h2,.profile-modal .chart-card .muted{margin:0 0 4px}
+.profile-modal .profile-insights .chart{height:clamp(90px,25dvh,210px)}
+@media(max-width:500px){
+  dialog.profile-modal{width:calc(100vw - 16px);max-width:calc(100vw - 16px);padding:10px}
+  .profile-modal .profile-hero{gap:8px}
+  .profile-modal .profile-insights .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .profile-modal .profile-insights .stat{padding:5px 8px}
+  .profile-modal .profile-insights .chart-card{padding:6px}
+}
+
+body:has(dialog.profile-modal[open]){overflow:hidden}

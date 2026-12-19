@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 /** Native modal dialog provides focus trapping and restores focus on close. */
-export function Modal({ titleId, onClose, children }: {
-    titleId: string;
+export function Modal({ titleId, onClose, children, className = "" }: {
+    titleId: string; className?: string;
     onClose: () => void;
     children: ReactNode;
 }) {
@@ -17,7 +17,7 @@ export function Modal({ titleId, onClose, children }: {
             previous?.focus();
         };
     }, []);
-    return <dialog ref={ref} className="modal" aria-labelledby={titleId}
+    return <dialog ref={ref} className={`modal ${className}`} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); onClose(); }}>
         {children}
     </dialog>;
