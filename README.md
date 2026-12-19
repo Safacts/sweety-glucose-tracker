@@ -91,3 +91,14 @@ Tests require TEST_DATABASE_URL pointing to a dedicated sweety_test database. In
 
 See docs/architecture.md for decisions and API design, docs/submission.md for the demo script, interview notes and email draft. API routes include /api/auth/register, /api/auth/login, /api/auth/logout, /api/auth/me, /api/readings, /api/readings/:id and /api/reports/{daily,month-to-date,monthly,trends}. No public deployment is required.
 
+
+## Daily entry and reports
+
+Overview supports inline save/edit for each of the four slots, with daily progress and a compact summary. Add Reading defaults to the selected Overview date and checks occupied slots before saving. The server and PostgreSQL remain authoritative for validation and concurrent duplicates.
+
+Reports show individual daily values as bars and daily averages for month-to-date or the entire previous month. Missing dates are not zero; a single recorded day is summarized explicitly. History groups each server-paginated page by date (a date can continue on the next page).
+
+Updated screenshots, using a separate synthetic review account:
+
+![Desktop overview](docs/screenshots/overview-desktop.png)
+![Mobile overview](docs/screenshots/overview-mobile.png)

@@ -16,3 +16,12 @@ Docker Desktop Linux engine 29.10.2, Compose 5.8.1, WSL2 docker-desktop. Desktop
 Before updates, npm audit reported four affected package entries: vitest (critical), transitive tinypool (critical), @vitest/mocker (moderate), and zod (high). Vitest/tinypool and mocker affect development/test tooling, particularly exposed test servers and untrusted mock inputs; do not expose them publicly. Zod is used in the runtime API; oversized constrained collections can cause resource exhaustion, though this API limits JSON to 16 KB and accepts scalar fields.
 
 Updated to Vitest 4.1.12 and Zod 4.6.7, adjusting the Zod error API. These are major upgrades, checked with TypeScript, production build and all tests on both databases. npm audit now reports zero known advisories. No --force used. Review future audit results regularly.
+
+## Overview refinement verification
+
+- Production build passed. Full suite: 67/67 on native PostgreSQL and 67/67 on Docker PostgreSQL.
+- npm audit: zero known vulnerabilities.
+- Docker image rebuilt; app and database healthy on loopback. Hybrid Vite/Express startup and database health passed.
+- Browser: selected 18 December then Add Reading defaulted to 18 December; occupied slots disabled, fourth save updated progress and statistics, fifth save disabled. Previous-month report showed November only; month-to-date chart rendered December data.
+- Checked 320, 375, 390, 768 and 1440 px: no document horizontal overflow after navigation sizing fix. Captured actual desktop/mobile screenshots with a separate synthetic account.
+- Existing records were not deleted or overwritten. No public deployment or submission.
