@@ -14,3 +14,7 @@ Dates are calendar dates, not timestamps. The application timezone determines to
 
 ## Trade-offs
 A single PostgreSQL instance keeps sessions and data operationally simple. Same-origin JSON writes, origin checks, security headers and rate limiting reduce common web risks. The application is a journal, not a diagnostic or treatment system. Production healthcare use would require a separate privacy, compliance and operational review.
+
+## Profile and history
+
+The profile dialog uses the authenticated account details and month-to-date report; it does not expose session identifiers or password hashes. History filters are sent to the server with pagination. The page and total use identical predicates, so pagination reflects the filtered result set.

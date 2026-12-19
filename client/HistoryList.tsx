@@ -7,6 +7,7 @@ export function HistoryList({ data, onEdit, onDelete, onPage }: {
     for (const r of data.readings) groups.set(r.date, [...(groups.get(r.date) || []), r]);
     const pages = Math.ceil(data.total / data.limit);
     return <section className="card history-list"><h2>All readings</h2>
+        <p className="muted" role="status">{data.total} matching {data.total === 1 ? 'reading' : 'readings'}</p>
         {!data.total && <p className="muted">No readings yet. Add your first reading to get started.</p>}
         {[...groups].map(([date, readings]) => <section className="history-group" key={date}><h3>{formatDate(date)}</h3>
             {readings.map(r => <div className="history-row" key={r.id}><span>{slotLabel(r.slot)}</span><strong>{r.value} mg/dL</strong>

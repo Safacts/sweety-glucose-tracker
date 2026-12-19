@@ -11,6 +11,21 @@ const today='2026-12-19', date='2026-12-18';
 const morning: Reading={id:'1',date,slot:'morning',value:110};
 const props={today,selectedDate:date,occupied:[] as Reading[],onSave:vi.fn().mockResolvedValue(undefined)};
 describe('reading workflow',()=>{
+    it('does not submit an unchanged edit',()=>{
+        const save=vi.fn();
+        render(<ReadingForm {...props} initial={morning} occupied={[morning]} onSave={save}/>);
+        expect(screen.getByRole('button',{name:'Save changes'})).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'),{target:{value:'111'}});
+        expect(screen.getByRole('button',{name:'Save changes'})).toBeEnabled();
+        expect(save).not.toHaveBeenCalled();
+    });
+    it('rejects future dates even with a valid value',()=>{
+        render(<ReadingForm {...props}/>);
+        fireEvent.change(screen.getByLabelText('Date'),{target:{value:'2026-12-20'}});
+        fireEvent.change(screen.getByLabelText('Glucose value (mg/dL)'),{target:{value:'110'}});
+        expect(screen.getByText('Date cannot be in the future.')).toBeInTheDocument();
+        expect(screen.getByRole('button',{name:'Add reading'})).toBeDisabled();
+    });
     it('defaults to selected date and first free slot',()=>{
         render(<ReadingForm {...props} occupied={[morning]}/>);
         expect(screen.getByLabelText('Date')).toHaveValue(date);

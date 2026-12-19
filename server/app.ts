@@ -198,7 +198,8 @@ export function createApp(pool: Pool, options: {
             res.status(status).json({ error: 'Invalid request body.' });
             return;
         }
-        console.error('Request failed', err);
+        // Database errors can contain query details or user input; log only the code.
+        console.error('Request failed', { code: code(err) || 'internal' });
         res.status(500).json({ error: 'Something went wrong. Please try again.' });
     });
     return { app, store };

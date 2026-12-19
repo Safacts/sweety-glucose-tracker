@@ -23,9 +23,10 @@ export function ReadingForm({ today, selectedDate = today, initial, occupied, on
     const available = slots.filter(s => !taken(s.id));
     const slot = chosen && !taken(chosen) ? chosen : available[0]?.id;
     const ready = !!occupied && !loading && !availabilityError && !!date && date <= today;
+    const unchanged = !!initial && date === initial.date && slot === initial.slot && Number(value) === initial.value;
     async function submit(e: React.FormEvent) {
         e.preventDefault();
-        if (!ready || !slot || !validGlucose(value) || busy) return;
+        if (!ready || !slot || !validGlucose(value) || busy || unchanged) return;
         setBusy(true); setError('');
         try { await onSave({ date, slot, value: Number(value) }); }
         catch (err) { setError(errorMessage(err)); onRetry?.(); }
@@ -40,11 +41,13 @@ export function ReadingForm({ today, selectedDate = today, initial, occupied, on
         <GlucoseInput value={value} onChange={v => { setValue(v); setError(''); }}/>
     </div>
     {loading && <p role="status">Checking available slots…</p>}
+    {!date && <p className="field-error">Choose a date.</p>}
+    {date > today && <p className="field-error">Date cannot be in the future.</p>}
     {availabilityError && <p role="alert" className="error">{availabilityError} <button type="button" className="text-button" onClick={onRetry}>Retry</button></p>}
     {ready && !available.length && <p role="status" className="notice">All four slots are recorded. Choose another date or edit an existing reading.</p>}
     {value && !validGlucose(value) && <p className="field-error">Enter a whole number from 40 to 600 mg/dL.</p>}
     {error && <p role="alert" className="error">{error}</p>}
-    <div className="form-actions"><button className="primary" disabled={busy || !ready || !slot || !validGlucose(value)}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Add reading'}</button>
+    <div className="form-actions"><button className="primary" disabled={busy || !ready || !slot || !validGlucose(value) || unchanged}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Add reading'}</button>
     {onCancel && <button type="button" className="secondary" onClick={onCancel}>Cancel</button>}</div></form>;
 }
 

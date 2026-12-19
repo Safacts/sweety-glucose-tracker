@@ -226,3 +226,20 @@ dialog.profile-modal{
 }
 
 body:has(dialog.profile-modal[open]){overflow:hidden}
+
+.report-slot-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0}
+.report-slot-list>div{background:#edf5f1;border-radius:10px;padding:9px 12px}
+.report-slot-list dt{font-size:.8rem;color:var(--muted)}
+.report-slot-list dd{margin:3px 0 0;font-weight:700;color:var(--ink)}
+
+/* Profile dashboard fits the available viewport; retain scrolling only on very short screens. */
+dialog.profile-modal{width:min(1360px,calc(100vw - 32px));scrollbar-width:none}
+dialog.profile-modal::-webkit-scrollbar{display:none}
+@media(min-width:801px) and (min-height:480px){
+  dialog.profile-modal[open]{display:flex;flex-direction:column;overflow:hidden}
+  .profile-modal .profile-topbar,.profile-modal .profile-hero,.profile-modal .profile-insights-heading,.profile-modal .stats{flex:none}
+  .profile-modal .profile-insights{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+  .profile-modal .profile-insights .chart-card{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+  .profile-modal .profile-insights .chart{height:clamp(65px,20dvh,190px);min-height:0;flex:1 1 auto}
+}
+@media(max-width:500px){dialog.profile-modal{width:calc(100vw - 16px)}}

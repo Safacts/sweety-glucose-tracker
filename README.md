@@ -114,3 +114,12 @@ Daily reports include only the selected calendar date; month-to-date runs from t
 ## Branch workflow
 
 Develop and commit changes directly in the normal `C:\sweety` checkout on `development-v1`. Promote verified changes to `deployment-v1` for staging, then to `main` only after reviewing the diff and validation results. Preserve unrelated worktrees and do not force-push. Public deployment and submission email require separate approval.
+
+## Final verification — 19 December 2026
+
+- Production build passed; 72/72 tests passed against both native and Docker PostgreSQL.
+- npm audit: 0 known vulnerabilities. Docker image rebuilt; app and database healthy on loopback.
+- Clean npm ci, migrations, synthetic seed and build passed in a disposable installation and separate database.
+- Browser: synthetic login, registration, logout, profile/report navigation, report periods, history and pagination checked. No horizontal overflow at 360, 390, 768 and 1440px.
+- Final synthetic screenshots: [desktop](docs/screenshots/final-desktop.png) · [mobile](docs/screenshots/final-mobile.png).
+- Local only; no public deployment or submission email.
