@@ -1,31 +1,21 @@
-# Demo and interview notes
+# Demonstration script
 
-## 2–3 minute demonstration script
+A natural 2–3 minute walkthrough using only synthetic demo data.
 
-1. **0:00–0:20** — Open the local app and sign in with the synthetic demo account listed in the README. Explain that this is a personal journal, not a diagnostic tool.
-2. **0:20–0:50** — Select a date on Overview. Show the four slots and daily progress; add or edit an available reading. Explain that duplicate slots are rejected by the database even if requests arrive together.
-3. **0:50–1:15** — Open History, apply a date/slot/value filter and navigate pages. Open the custom delete confirmation, then cancel to preserve the demo data.
-4. **1:15–1:45** — Switch between daily, month-to-date and previous-month reports. Point out the count, range and average; explain that the trend plots daily averages and missing dates are not zero readings.
-5. **1:45–2:05** — Open the profile overview to show the signed-in account and month-to-date insights. Return to reports from the profile.
-6. **2:05–2:30** — Show the migration's unique key, the API's session-scoped query and the test commands in the README. Use only actual test output if demonstrating a run.
+**0:00–0:20 — Purpose**
+“Kenpath asked for a glucose tracker with authentication, daily readings and reports. Sweety is a personal journal backed by PostgreSQL, not a medical advice tool.”
 
-## Interview explanation
+**0:20–0:50 — Daily entry**
+“Here are the four slots: fasting, after breakfast, lunch and dinner. I can select a date and enter a whole number. An occupied slot cannot be added again. I can edit an existing reading from its card.” Show an available slot, then an edit; avoid changing shared demo data unnecessarily.
 
-React and Vite provide the interface; TanStack Query manages server state. Express validates JSON and uses parameterized PostgreSQL queries. Bcrypt hashes passwords; registration and login rotate the session ID. An HTTP-only, SameSite cookie identifies a PostgreSQL-backed session. Reading ownership comes from that session, not the request body. Logout destroys the server session.
+**0:50–1:15 — History**
+“History groups readings by date. I can filter by slot, date and range, see the matching count and page through results. Edit and delete are available; deletion asks for confirmation.”
 
-A four-value slot check and unique (user_id, reading_date, time_slot) key enforce the daily limit under concurrent writes. Database checks bound integer values; the API validates dates and the database guards future dates. SQL computes min, max, count and the rounded arithmetic mean over readings in inclusive calendar ranges. The configured timezone defines today; previous-month calculations use calendar boundaries rather than subtracting 30 days.
+**1:15–1:45 — Reports**
+“Daily shows individual slots. Month-to-date runs from the first of the selected month through the selected date; previous month covers the full prior calendar month. The summary averages individual readings; the trend shows daily averages. Missing days are not zero.”
 
-Origin checks, secure-cookie configuration, rate limits and security headers add protection. Integration tests use a separate database; frontend tests cover form interactions. Production healthcare use would require a separate privacy and compliance review.
+**1:45–2:10 — Account and integrity**
+“The profile summarizes the current month and links to Reports. Sessions identify the account, and every reading query is scoped to it. A database unique key prevents duplicate slots even if requests arrive together.”
 
-## Submission email draft (not sent)
-
-Subject: Kenpath Junior Full Stack Developer – Sweety assessment
-
-Hello Kenpath team,
-
-Please find my Sweety Blood Glucose Tracker assessment at https://github.com/Safacts/sweety-glucose-tracker. The README includes setup and testing instructions, and the repository includes architecture notes and screenshots.
-
-Thank you for reviewing my submission.
-
-Regards,
-Aadi
+**2:10–2:30 — Verification**
+“The build and automated tests run with PostgreSQL. The README gives Docker Compose and native setup options. Docker is optional; PostgreSQL is required.” Show the verification record and test command rather than claiming an unrun result.

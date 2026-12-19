@@ -6,3 +6,10 @@ dist/
 coverage/
 *.log
 .DS_Store
+*.dump
+*.backup
+*.bak
+*.sqlite
+*.db
+*.sql.gz
+pgdata/

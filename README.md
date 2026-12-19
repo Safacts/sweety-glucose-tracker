@@ -1,125 +1,180 @@
-# Sweety — Blood Glucose Tracker
+# Sweety · Blood Glucose Tracker
 
-A personal glucose journal for the Kenpath assessment. Track four daily slots, manage private readings and explore daily, month-to-date and previous-month reports. This is not a diagnosis or treatment tool.
+[![Sweety CI](https://github.com/Safacts/sweety-glucose-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/Safacts/sweety-glucose-tracker/actions/workflows/ci.yml)
 
-## Permanent Windows setup
-
-The normal Git clone is C:\sweety. Install Node.js 22.12+ (24 recommended), npm and PostgreSQL 17 for native mode. Docker Desktop is optional.
-
-~~~powershell
-cd C:\sweety
-.\scripts\setup-native.ps1
-.\scripts\start-native.ps1
-~~~
-
-Open http://127.0.0.1:3000. Stop the app with Ctrl+C; stop its database with:
-
-~~~powershell
-.\scripts\stop-native-db.ps1
-~~~
-
-Setup uses npm ci, generates an ignored .env only if absent, starts the dedicated PostgreSQL 17 cluster at C:\sweety-data on 127.0.0.1:55439, migrates and seeds synthetic records, and builds the client. Re-running preserves data and existing .env. Logs are in C:\sweety-runtime. Keep .env and database backups private. Native mode does not depend on the Codex worktree.
-
-## Docker mode
-
-Requires Docker Desktop running. Stop the native app first (the app uses port 3000).
-
-~~~powershell
-.\scripts\start-docker.ps1 -Demo
-# Stop without deleting the named volume:
-.\scripts\stop-docker.ps1
-~~~
-
-Open http://127.0.0.1:3000. Compose binds PostgreSQL to 127.0.0.1:5432 and the app to 127.0.0.1:3000. The app applies migrations on startup; -Demo runs the idempotent synthetic seed. Do not use down -v unless you intentionally want to delete the Docker database. Native and Docker databases are separate.
-
-## Hybrid development
-
-From C:\sweety, run npm ci once. Stop the native app and full Docker app first. Hybrid uses the same Docker database and named volume as full Docker mode; it never changes .env or the native cluster.
-
-~~~powershell
-.\scripts\start-hybrid.ps1 -Seed
-# Open http://127.0.0.1:5173
-# Ctrl+C stops Vite and Express, then:
-.\scripts\stop-hybrid.ps1
-~~~
-
-Omit -Seed to preserve the existing data without adding demo rows. The script waits for PostgreSQL, ensures the separate test database exists, migrates, temporarily overrides connection variables and restores them on exit. Stop the full Docker app before switching to hybrid; stop hybrid before starting full Docker. Native PostgreSQL on 55439 can remain running. Ports 3000, 5173 and 5432 must be free or owned by the relevant Sweety service.
-## Demo login
-
-Email: demo@sweety.example  
-Password: SweetyDemo123!
-
-Synthetic local demo only. Never use real patient information in this assessment.
-
-## Database and tests
-
-PostgreSQL stores users, glucose_readings and user_sessions. Four allowed slots plus a unique user/date/slot key enforce the daily limit under concurrent writes. Bcrypt hashes passwords. Sessions use HTTP-only cookies; API queries are scoped to the session user. Reports aggregate calendar dates in the configured APP_TIME_ZONE.
-
-~~~powershell
-npm run build
-npm test
-~~~
-
-Tests require TEST_DATABASE_URL pointing to a dedicated sweety_test database. Integration tests truncate its tables; never point it at production. Native setup configures this in .env. Docker mode can run tests using the hybrid environment variables above.
-
-## Structure
-
-- client/ — React dashboard, forms and dialogs
-- server/ — Express API, validation and calendar logic
-- db/migrations/ — versioned SQL; db/seed.ts — synthetic data
-- scripts/ — native and Docker lifecycle commands
-- tests/ — Vitest, Supertest and React Testing Library
-- docs/ — architecture, verification, screenshots and submission draft
-
-## Verification
-
-68 tests passed against both native and container PostgreSQL. Docker image build, health, API smoke and restart persistence were verified. See docs/verification.md for details.
-
-## Troubleshooting
-
-- Port in use: stop the conflicting app or database; do not kill unrelated processes.
-- PostgreSQL not found: install version 17 or add its bin directory to PATH.
-- Authentication failure: preserve .env and the data directory; verify the existing cluster credentials rather than deleting data.
-- Docker connection failure: start Docker Desktop. Docker mode requires the daemon.
-- Tests failing on database connection: check TEST_DATABASE_URL and ensure it names sweety_test.
-- PowerShell policy: use an approved local execution policy; do not disable system security globally.
+A personal glucose journal for the Kenpath assessment: record four daily slots, manage private readings and explore calendar-based reports. This is not medical advice.
 
 ## Screenshots
 
-![Desktop](docs/screenshots/desktop-dashboard.png)
-![Mobile](docs/screenshots/mobile-dashboard.png)
+Synthetic demo data only.
 
-See docs/architecture.md for decisions and API design, docs/submission.md for the demo script, interview notes and email draft. API routes include /api/auth/register, /api/auth/login, /api/auth/logout, /api/auth/me, /api/readings, /api/readings/:id and /api/reports/{daily,month-to-date,monthly,trends}. No public deployment is required.
+| Desktop | Mobile |
+|---|---|
+| ![Desktop overview](docs/screenshots/overview-desktop.png) | ![Mobile overview](docs/screenshots/overview-mobile.png) |
 
+<details>
+<summary>History, reports and profile</summary>
 
-## Daily entry and reports
+![History filters](docs/screenshots/history-filters.png)
+![Daily report](docs/screenshots/report-daily.png)
+![Month-to-date report](docs/screenshots/report-month-to-date.png)
+![Previous-month report](docs/screenshots/report-previous-month.png)
+![Profile dashboard](docs/screenshots/profile-dashboard.png)
+</details>
 
-Overview supports inline save/edit for each of the four slots, with daily progress and a compact summary. Add Reading defaults to the selected Overview date and checks occupied slots before saving. The server and PostgreSQL remain authoritative for validation and concurrent duplicates.
+[Browse the complete categorized screenshot gallery](docs/screenshots/README.md).
 
-Reports show individual daily values as bars and daily averages for month-to-date or the entire previous month. Missing dates are not zero; a single recorded day is shown as a chart point. History groups each server-paginated page by date (a date can continue on the next page).
+## Features and stack
 
-Updated screenshots, using a separate synthetic review account:
+Register and sign in; add, edit and delete readings; filter and paginate history; view daily, month-to-date and previous-month reports and profile insights.
 
-![Desktop overview](docs/screenshots/overview-desktop.png)
-![Mobile overview](docs/screenshots/overview-mobile.png)
+React, TypeScript, Vite, TanStack Query and Recharts power the interface. Node.js and Express serve the API; Zod validates requests, bcrypt hashes passwords, and PostgreSQL stores users, readings and sessions.
 
-## Profile, history filters and report semantics
+## Quick start
 
-`GET /api/auth/me` returns the signed-in user's ID, name, email and creation date; it never returns the password hash. Profile information is read-only. All reading and report queries are scoped to the authenticated session.
+### A. Docker Compose (recommended)
 
-`GET /api/readings` accepts optional `from` and `to` (inclusive ISO dates), `slot` (`morning`, `breakfast`, `lunch`, `dinner`), `min` and `max` (inclusive whole mg/dL, 40–600), plus `page` and `limit`. Reversed ranges are rejected. The returned total uses the same filters as the page.
+Install Docker with Compose, then:
 
-Daily reports include only the selected calendar date; month-to-date runs from the first of that month through the selected date; monthly means the entire previous calendar month. SQL calculates max, min, count and the arithmetic mean rounded to one decimal over individual readings, not an average of daily averages. Empty periods return count zero and null statistics. Calendar dates use APP_TIME_ZONE for the definition of today; the API does not convert stored dates into UTC instants.
+~~~sh
+git clone https://github.com/Safacts/sweety-glucose-tracker.git
+cd sweety-glucose-tracker
+docker compose up --build -d
+docker compose exec app npm run db:seed
+~~~
 
-## Branch workflow
+Open http://127.0.0.1:3000. The last command optionally seeds synthetic data. Migrations run on app startup. Compose supplies local-only defaults and persists PostgreSQL in a named volume. Ports 3000 and 5432 must be free.
 
-Develop and commit changes directly in the normal `C:\sweety` checkout on `development-v1`. Promote verified changes to `deployment-v1` for staging, then to `main` only after reviewing the diff and validation results. Preserve unrelated worktrees and do not force-push. Public deployment and submission email require separate approval.
+~~~sh
+docker compose down
+~~~
 
-## Final verification — 19 December 2026
+This retains the volume. Do not add -v if you want to keep data.
 
-- Production build passed; 72/72 tests passed against both native and Docker PostgreSQL.
-- npm audit: 0 known vulnerabilities. Docker image rebuilt; app and database healthy on loopback.
-- Clean npm ci, migrations, synthetic seed and build passed in a disposable installation and separate database.
-- Browser: synthetic login, registration, logout, profile/report navigation, report periods, history and pagination checked. No horizontal overflow at 360, 390, 768 and 1440px.
-- Final synthetic screenshots: [desktop](docs/screenshots/final-desktop.png) · [mobile](docs/screenshots/final-mobile.png).
-- Local only; no public deployment or submission email.
+### B. Native PostgreSQL (no Docker)
+
+Install Node.js 22.12+ (24 recommended), npm and PostgreSQL 17. Ensure PostgreSQL command-line tools are on PATH. Clone anywhere:
+
+~~~sh
+git clone https://github.com/Safacts/sweety-glucose-tracker.git
+cd sweety-glucose-tracker
+npm ci
+~~~
+
+Copy the template on macOS/Linux:
+
+~~~sh
+cp .env.example .env
+~~~
+
+Or in Windows PowerShell:
+
+~~~powershell
+Copy-Item .env.example .env
+~~~
+
+Create two databases using your PostgreSQL role (replace YOUR_POSTGRES_USER):
+
+~~~sh
+createdb -U YOUR_POSTGRES_USER sweety
+createdb -U YOUR_POSTGRES_USER sweety_test
+~~~
+
+Edit .env: set DATABASE_URL to your app database connection and TEST_DATABASE_URL to the separate test database, for example postgresql://USER:PASSWORD@localhost:5432/sweety and the same URL ending in /sweety_test. URL-encode special characters in credentials. Generate a random SESSION_SECRET and paste it into .env:
+
+~~~sh
+node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))"
+~~~
+
+~~~sh
+npm run db:migrate
+npm run db:seed
+npm run build
+npm start
+~~~
+
+Seeding is optional. Open http://127.0.0.1:3000. Stop with Ctrl+C; stop PostgreSQL using your installation's service manager if desired.
+
+### Synthetic demo login
+
+demo@sweety.example / SweetyDemo123! — for local demonstration only. Never use real patient information.
+
+## Configuration and portability
+
+PostgreSQL is required in every mode; Docker is optional. SQLite is intentionally unsupported because PostgreSQL is an assessment requirement. DATABASE_URL can target local, containerized or appropriately configured managed PostgreSQL. Create the database and grant the app role access before migration. Managed services may require TLS and provider-specific settings.
+
+| Variable | Purpose |
+|---|---|
+| DATABASE_URL | Application PostgreSQL connection |
+| TEST_DATABASE_URL | Dedicated sweety_test database; tests truncate its tables |
+| SESSION_SECRET | Random signing secret, at least 32 characters |
+| PORT / HOST | Listener; defaults to 3000 / 127.0.0.1 |
+| APP_TIME_ZONE | Calendar timezone; default Asia/Kolkata |
+| NODE_ENV / COOKIE_SECURE | Runtime mode and secure cookie setting |
+| APP_ORIGIN / TRUST_PROXY | HTTPS origin and trusted proxy hops for production configuration |
+| ALLOW_DEMO_SEED | Explicit production seed opt-in; leave false locally |
+
+Keep .env private. Compose uses its own database URL; SESSION_SECRET and APP_TIME_ZONE can be set in .env. Migrations are tracked transactionally; seeding does not replace existing records.
+
+## Architecture and schema
+
+The browser calls a same-origin Express JSON API. PostgreSQL stores users, glucose_readings and user_sessions; schema_migrations tracks SQL migrations. A foreign key connects readings to users. A unique (user_id, reading_date, time_slot) key and four-slot check enforce the daily limit under concurrent writes. A trigger rejects future dates. See [architecture](docs/architecture.md) for flows and decisions.
+
+## API reference
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /api/health | Database health |
+| POST | /api/auth/register, /api/auth/login, /api/auth/logout | Account and session lifecycle |
+| GET | /api/auth/me | Current account |
+| GET, POST | /api/readings | History or create |
+| GET, PATCH, DELETE | /api/readings/:id | Read, update or delete an owned reading |
+| GET | /api/reports/:type | daily, month-to-date or monthly; optional date |
+| GET | /api/reports/trends | Daily averages; type=month-to-date or monthly and date |
+
+History accepts inclusive from, to, min, max, slot, page and limit. Reading bodies contain date, slot and integer value (40–600 mg/dL).
+
+## Validation, security and reporting
+
+Zod validates inputs independently of the UI. Database checks enforce values, slots and uniqueness. Bcrypt hashes passwords; HTTP-only SameSite cookies identify server-side sessions. Parameterized SQL scopes data to the session user. Origin checks, JSON-only writes, request limits, rate limiting and security headers add protection.
+
+Daily means the selected date. Month-to-date runs from the first of the selected month through that date; previous month means the full preceding calendar month. Min, max, count and the arithmetic mean (rounded to one decimal) use individual readings. Trend points are daily averages; missing dates are gaps, not zero. Empty periods have no glucose statistics.
+
+## Testing
+
+With a dedicated PostgreSQL test database configured:
+
+~~~sh
+npm test
+npm run build
+npm audit
+~~~
+
+**Last verified:** 72/72 tests passed against native and Docker PostgreSQL; build passed and npm audit found zero known vulnerabilities. Vite reports a non-blocking large-chunk warning. See [verification](docs/verification.md) and [CI](https://github.com/Safacts/sweety-glucose-tracker/actions).
+
+## Project layout
+
+~~~text
+client/          React views, forms and charts
+server/          Express routes, validation and calendar logic
+db/migrations/   Versioned SQL
+db/seed.ts       Synthetic demo data
+tests/           API and frontend tests
+scripts/         Local convenience scripts
+docs/            Architecture, verification and presentation
+~~~
+
+## Trade-offs and limitations
+
+This is not a clinical system. Production healthcare use requires separate privacy, security and compliance review. The in-memory rate limiter is intended for a single process. Recharts contributes to the bundle-size warning.
+
+## Further reading
+
+- [Architecture and request flows](docs/architecture.md)
+- [Verification record](docs/verification.md)
+- [Demonstration script](docs/submission.md)
+- [Interview preparation](docs/interview.md)
+
+### Windows and hybrid convenience
+
+On Windows, scripts/setup-native.ps1 and scripts/start-native.ps1 automate local setup. scripts/start-hybrid.ps1 runs Vite and Express with Docker PostgreSQL; stop with Ctrl+C, then scripts/stop-hybrid.ps1. scripts/start-docker.ps1 -Demo and scripts/stop-docker.ps1 wrap Compose. The portable commands above do not require these scripts.
